@@ -50,6 +50,13 @@ for config in "${configs[@]}"; do
 
         mkdir -p "$outputDir/$sdk"
 
+        # Exclude x86_64 from the simulator build — all CI runners and modern
+        # Macs are arm64, so the x86_64 slice just doubles the framework size.
+        excluded=""
+        if [ "$sdk" == "iphonesimulator" ]; then
+            excluded="x86_64"
+        fi
+
         xcodebuild \
             -workspace "$workspace" \
             -scheme "$scheme" \
@@ -57,6 +64,7 @@ for config in "${configs[@]}"; do
             -sdk "$sdk" \
             BUILD_LIBRARY_FOR_DISTRIBUTION=YES \
             SKIP_INSTALL=NO \
+            EXCLUDED_ARCHS="$excluded" \
             -derivedDataPath "$outputDir/$sdk/DerivedData" \
             clean build
 
