@@ -2,9 +2,11 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { execSync } = require("node:child_process");
 
-const FILE_URL =
-	"https://raw.githubusercontent.com/whopio/whop-sdk-ts/main/packages/react-native/src/lib/native-whop-core.ts";
+// Fetch the canonical Spec interface from the monorepo (private repo, requires `gh` CLI auth).
+const GH_API_PATH =
+	"repos/whopio/whop-monorepo/contents/developer-platform/packages/react-native/src/lib/native-whop-core.ts";
 
 async function main() {
 	const destination = path.resolve(
@@ -21,7 +23,7 @@ async function main() {
 		fs.mkdirSync(dirname, { recursive: true });
 	}
 
-	await downloadFileToFilepath(FILE_URL, destination);
+	await downloadAndValidateSpec(destination);
 
 	const packageJsonPath = path.resolve(
 		process.cwd(),
@@ -41,9 +43,11 @@ async function main() {
 	fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
 }
 
-async function downloadFileToFilepath(url, filepath) {
-	const response = await fetch(url);
-	const data = await response.text();
+async function downloadAndValidateSpec(filepath) {
+	// Use `gh api` to fetch from the private monorepo (requires authenticated gh CLI)
+	const data = execSync(`gh api ${GH_API_PATH} --jq '.content' | base64 -d`, {
+		encoding: "utf-8",
+	});
 	fs.writeFileSync(filepath, rewriteFileData(data));
 }
 
